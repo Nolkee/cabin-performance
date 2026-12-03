@@ -27,7 +27,7 @@ services:
       CABIN_SEED_DIR: /data
       CABIN_SEED_HISTORY: "true"
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${CABIN_BIND_PORT:-8080}:8080"
     volumes:
       - ./data:/data:ro
 volumes:

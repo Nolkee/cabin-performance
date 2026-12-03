@@ -1,0 +1,100 @@
+{
+  "environment": {
+    "platform": "Darwin arm64",
+    "mysql": "9.6.0",
+    "java": "openjdk version \"17.0.17\" 2025-10-21"
+  },
+  "AC-36": {
+    "interrupted_status": "RUNNING",
+    "health_after_restart": 200,
+    "ready_before_restart": 503,
+    "ready_after_restart": 200,
+    "restart_to_ready_s": 119.32,
+    "initialization_task_id": "0d3cf16d-c39f-459b-831c-8ea6a2b95b82",
+    "initialization_trace_id": "initialization-d85a455d-78dc-4eee-9036-c9528641394b",
+    "attempts": 2,
+    "commit_counts": {
+      "versions": 1,
+      "results": 240,
+      "sources": 240
+    },
+    "baseline": [
+      {
+        "baseline": "monthly_expected.csv",
+        "key": [
+          "period_id",
+          "employee_id"
+        ],
+        "periods": [
+          "2025-01",
+          "2025-02",
+          "2025-03",
+          "2025-04",
+          "2025-05",
+          "2025-06",
+          "2025-07",
+          "2025-08",
+          "2025-09",
+          "2025-10",
+          "2025-11",
+          "2025-12"
+        ],
+        "expected_rows": 2880,
+        "observed_rows": 2880,
+        "field_comparisons": 40320,
+        "difference_count": 0,
+        "differences": [],
+        "id_note": "result_id is a runtime identifier. The reference result_id is excluded from field comparison."
+      },
+      {
+        "baseline": "aggregate_expected.csv",
+        "key": [
+          "cycle_id",
+          "employee_id"
+        ],
+        "periods": [
+          "2025-H1",
+          "2025-H2",
+          "2025-Y"
+        ],
+        "expected_rows": 720,
+        "observed_rows": 720,
+        "field_comparisons": 8640,
+        "difference_count": 0,
+        "differences": [],
+        "id_note": "result_id is a runtime identifier. The reference result_id is excluded from field comparison."
+      }
+    ]
+  },
+  "AC-38": {
+    "failed_task_id": "db31487b-1fad-4ff5-bf90-10a4342c2bd9",
+    "failure": "CALCULATION_ERROR",
+    "traceId": "d0baf7b8-f2a7-4a1a-affd-5db82c2e73fd",
+    "failed_commit_counts": {
+      "versions": 0,
+      "results": 0,
+      "sources": 0
+    },
+    "same_key_after_restart": {
+      "status": 202,
+      "traceId": "d0baf7b8-f2a7-4a1a-affd-5db82c2e73fd",
+      "ms": 74.77
+    },
+    "changed_payload": {
+      "status": 409,
+      "traceId": "6b8a4846-49a6-470a-b5c7-3aeaef37432e",
+      "ms": 40.08
+    },
+    "retry_task_id": "c8e3607c-3fbf-4e09-b078-48d53a8b59c7",
+    "retry_traceId": "391a3009-c802-4f4b-aaf0-319c6e3147be",
+    "retry_commit_counts": {
+      "versions": 1,
+      "results": 240,
+      "sources": 240
+    },
+    "retry_audits": [
+      "SUBMIT",
+      "SUCCEED"
+    ]
+  }
+}

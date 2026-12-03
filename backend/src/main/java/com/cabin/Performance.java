@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 class Performance {
     static final Identity.Actor SEED_ACTOR = new Identity.Actor("INITIALIZER", "DEPT_REVIEWER", "ALL", "CO-SIM", "");
     private static final Logger LOG = LoggerFactory.getLogger(Performance.class);
-    private static final long LEASE_SECONDS = 120;
+    static final long LEASE_SECONDS = 120;
     private final Store store;
     private final Personnel personnel;
     private final Identity identity;

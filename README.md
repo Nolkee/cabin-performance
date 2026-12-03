@@ -14,7 +14,7 @@ docker compose up --build -d
 docker compose logs -f app
 ```
 
-打开 http://127.0.0.1:8080。使用当前环境的演示密码，可登录 `sim_dept_reviewer`、`sim_system_admin`、`sim_auditor`、`sim_emp_0001`、`sim_team_assistant_01_01` 或三名 `sim_team_leader_01_01` 至 `sim_team_leader_01_03`。凭据以 BCrypt 哈希存储。重用数据卷时，应保留原初始化密码和数据库凭据。采用新项目名可启动隔离环境，端口应相应改为不同值。
+打开 http://127.0.0.1:8080。使用当前环境的演示密码，可登录 `sim_dept_reviewer`、`sim_system_admin`、`sim_auditor`、`sim_emp_0001`、`sim_team_assistant_01_01` 或三名 `sim_team_leader_01_01` 至 `sim_team_leader_01_03`。凭据以 BCrypt 哈希存储。重用数据卷时，应保留原初始化密码和数据库凭据。要启动第二套隔离环境，重新生成三个密码，再运行 `CABIN_BIND_PORT=18080 docker compose -p cabin-demo up --build -d`。独立项目名会使用独立的数据卷。
 
 `/health` 检查存活，`/ready` 检查应用初始化及数据库连接。首次启动执行数据库迁移、基础 CSV 导入、实际 v1 核算、历史流程装载。历史公示不构成系统线上审批证据。应用关闭后保留任务和幂等记录。
 
@@ -38,3 +38,16 @@ python3 scripts/exercise.py --url http://127.0.0.1:8080 --output delivery/eviden
 ```
 
 第三条命令执行真实业务变更，应在一次性的课程测试库运行。基准比对按业务键执行，且跳过参考文件中的显示 ID。运行证据和演示步骤见 delivery。
+
+### 核算恢复实测
+
+准备 Java 17、Python 3 及本机可执行的 `mysqld`、`mysql`。脚本会在临时目录建立专用数据库，使用随机密码和本机临时端口，结束时关闭进程并删除临时数据。
+
+```sh
+mvn -f backend/pom.xml package
+python3 scripts/verify_recovery.py \
+  --jar backend/target/cabin-performance-1.0.0.jar \
+  --output /tmp/cabin-recovery-evidence.json
+```
+
+脚本会在初次核算取得任务租约后终止应用，重启并等待原租约到期，在同一数据库核对任务、历史版本与全年基准。随后在计分来源写入时注入 MySQL 错误，检查结果回滚、重新启动后的幂等回放及恢复写入后的重算。租约默认为 120 秒，建议预留约 3 分钟。执行记录见 [恢复实测](delivery/evidence/recovery.json)。

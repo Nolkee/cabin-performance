@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -135,28 +136,43 @@ class SeedData implements ApplicationRunner {
         var previous = store.find("metadata", mapKey);
         if (previous.isPresent()) return str(previous.get(), "version_id");
         input.putAll(row(field, period, "scope_type", "ALL", "scope_id", "CO-SIM"));
+        String taskKey = "seed-task-" + period;
         String taskId = store.change(() -> {
-            var existing = store.find("metadata", "seed-task-" + period);
-            if (existing.isPresent()) return str(existing.get(), "task_id");
+            var existing = store.find("metadata", taskKey);
+            if (existing.isPresent()) {
+                String previousId = str(existing.get(), "task_id");
+                if (!"FAILED".equals(str(performance.task(Performance.SEED_ACTOR, previousId), "status"))) {
+                    return previousId;
+                }
+            }
             var task = performance.submit(Performance.SEED_ACTOR, kind, input, "initialization-" + id());
-            store.put("metadata", "seed-task-" + period, row("task_id", task.get("task_id")));
+            store.put("metadata", taskKey, row("task_id", task.get("task_id")));
             return str(task, "task_id");
         });
+        // A previous process may have stopped after claiming the task. The scheduled
+        // worker can reclaim it only after its original lease expires.
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(Performance.LEASE_SECONDS + 10);
         performance.execute(taskId);
-        for (int check = 0; check < 100; check++) {
+        while (System.nanoTime() < deadline) {
             var task = performance.task(Performance.SEED_ACTOR, taskId);
             if ("SUCCEEDED".equals(str(task, "status"))) {
-                store.put("metadata", mapKey, row("version_id", taskId));
+                store.change(() -> {
+                    store.put("metadata", mapKey, row("version_id", taskId));
+                    return null;
+                });
                 return taskId;
             }
             if ("FAILED".equals(str(task, "status"))) {
-                store.delete("metadata", "seed-task-" + period);
                 throw new IllegalStateException("Baseline " + period + " failed: " + task.get("failure_message"));
             }
-            try { Thread.sleep(100); }
-            catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new IllegalStateException(e); }
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Baseline initialization interrupted", e);
+            }
         }
-        throw new IllegalStateException("Baseline " + period + " did not finish within 10 seconds");
+        throw new IllegalStateException("Baseline " + period + " did not finish before the recovery deadline");
     }
 
     private void restoreHistory(Map<String, String> versions, List<Map<String, Object>> publications, List<Map<String, Object>> appeals) {
