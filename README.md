@@ -1,0 +1,40 @@
+# 云岚航空客舱人员绩效与协同管理系统
+
+课程合成数据项目。Vue 3 前端访问 Java 17 / Spring Boot 单体后端，五个模块共享一个 MySQL 逻辑库。业务规则为 CABIN-1.1。
+
+## 启动与登录
+
+准备 Docker Compose，在本目录为当前 shell 设置三个独立的本地随机值，再启动。
+
+```sh
+export CABIN_DB_PASSWORD="$(openssl rand -hex 16)"
+export CABIN_ROOT_PASSWORD="$(openssl rand -hex 16)"
+export CABIN_DEMO_PASSWORD="$(openssl rand -hex 16)"
+docker compose up --build -d
+docker compose logs -f app
+```
+
+打开 http://127.0.0.1:8080。使用当前环境的演示密码，可登录 `sim_dept_reviewer`、`sim_system_admin`、`sim_auditor`、`sim_emp_0001`、`sim_team_assistant_01_01` 或三名 `sim_team_leader_01_01` 至 `sim_team_leader_01_03`。凭据以 BCrypt 哈希存储。重用数据卷时，应保留原初始化密码和数据库凭据。采用新项目名可启动隔离环境，端口应相应改为不同值。
+
+`/health` 检查存活，`/ready` 检查应用初始化及数据库连接。首次启动执行数据库迁移、基础 CSV 导入、实际 v1 核算、历史流程装载。历史公示不构成系统线上审批证据。应用关闭后保留任务和幂等记录。
+
+本地也可使用已有 MySQL 空库。配置 `CABIN_DB_URL`、`CABIN_DB_USER`、`CABIN_DB_PASSWORD`、`CABIN_SEED_DIR`、`CABIN_DEMO_PASSWORD`（`CABIN_SEED_HISTORY=true` 启用历史流程初始化），运行以下命令。
+
+```sh
+mvn -f backend/pom.xml package
+java -jar backend/target/cabin-performance-1.0.0.jar
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+单独运行 Maven 测试时，exFAT 工作区可以用 `-Dcabin.build.directory=/tmp/cabin-build` 将构建目录放到系统盘。
+
+## 验收
+
+```sh
+mvn -f backend/pom.xml test
+python3 scripts/verify.py --output delivery/evidence/baseline-and-query.json --load
+python3 scripts/exercise.py --url http://127.0.0.1:8080 --output delivery/evidence/workflow-and-load.json --bulk
+```
+
+第三条命令执行真实业务变更，应在一次性的课程测试库运行。基准比对按业务键执行，且跳过参考文件中的显示 ID。运行证据和演示步骤见 delivery。

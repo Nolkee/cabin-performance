@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: ${CABIN_DB_URL:jdbc:mysql://127.0.0.1:3306/cabin?connectionTimeZone=Asia/Shanghai&socketTimeout=15000}
+    username: ${CABIN_DB_USER:cabin}
+    password: ${CABIN_DB_PASSWORD:}
+    hikari:
+      connection-timeout: 3000
+  servlet:
+    multipart:
+      max-file-size: 12MB
+      max-request-size: 13MB
+server:
+  port: ${CABIN_PORT:8080}

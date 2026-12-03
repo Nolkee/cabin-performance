@@ -1,0 +1,34 @@
+services:
+  db:
+    image: mysql:8.4.7
+    environment:
+      MYSQL_DATABASE: cabin
+      MYSQL_USER: cabin
+      MYSQL_PASSWORD: ${CABIN_DB_PASSWORD:?set CABIN_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${CABIN_ROOT_PASSWORD:?set CABIN_ROOT_PASSWORD}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_bin"]
+    volumes:
+      - cabin-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      CABIN_DB_URL: jdbc:mysql://db:3306/cabin?connectionTimeZone=Asia/Shanghai&socketTimeout=15000&rewriteBatchedStatements=true
+      CABIN_DB_USER: cabin
+      CABIN_DB_PASSWORD: ${CABIN_DB_PASSWORD}
+      CABIN_DEMO_PASSWORD: ${CABIN_DEMO_PASSWORD:?set CABIN_DEMO_PASSWORD}
+      CABIN_SEED_DIR: /data
+      CABIN_SEED_HISTORY: "true"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data:/data:ro
+volumes:
+  cabin-db:

@@ -1,0 +1,9 @@
+**/._*
+**/.DS_Store
+**/target
+**/node_modules
+**/dist
+delivery
+data
+.git
+.env
