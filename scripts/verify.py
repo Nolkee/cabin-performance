@@ -93,10 +93,12 @@ class Client:
 def compare(client, filename, time_field, path):
     expected = load_csv(BASE / filename)
     observed = []
+    initial_versions = {}
     periods = sorted({row[time_field] for row in expected})
     for period in periods:
         historical = client.get("result-versions", **{time_field: period, "page_size": 100})
         initial = next(row for row in historical["items"] if row["result_version"] == 1 and row["scope_type"] == "ALL")
+        initial_versions[period] = initial["version_id"]
         observed.extend(client.pages(path, **{time_field: period, "version_id": initial["version_id"]}))
     keyed = {(row[time_field], row["employee_id"]): row for row in observed}
     comparisons = 0
@@ -118,7 +120,7 @@ def compare(client, filename, time_field, path):
     if duplicates:
         diffs.append({"issue": "duplicate_business_key", "count": duplicates})
     return {
-        "baseline": filename, "key": [time_field, "employee_id"], "periods": periods,
+        "baseline": filename, "key": [time_field, "employee_id"], "periods": periods, "initial_versions": initial_versions,
         "expected_rows": len(expected), "observed_rows": len(observed), "field_comparisons": comparisons,
         "difference_count": len(diffs), "differences": diffs,
         "id_note": "result_id is a runtime identifier. The reference result_id is excluded from field comparison.",
@@ -128,7 +130,9 @@ def compare(client, filename, time_field, path):
 def query_load(client, concurrency, rounds):
     def query(number):
         try:
-            _, info = client.request(f"results?period_id=2025-01&page={number % 10 + 1}")
+            result, info = client.request(f"results?period_id=2025-01&page={number % 10 + 1}")
+            if not result["items"]:
+                raise AssertionError("Performance query returned an empty page")
             return {"ok": True, **info}
         except Exception as issue:
             return {"ok": False, "error": str(issue)}
@@ -138,8 +142,10 @@ def query_load(client, concurrency, rounds):
     values = sorted(result["ms"] for result in samples if result["ok"])
     fail = len(samples) - len(values)
     p95 = values[math.ceil(.95 * len(values)) - 1] if values else None
+    limit_ms = 2000
     return {"concurrency": concurrency, "samples": len(samples), "warmup": len(warmup), "failures": fail,
             "failure_rate": fail / len(samples), "p95_ms": p95, "median_ms": statistics.median(values) if values else None,
+            "p95_limit_ms": limit_ms, "passed": fail == 0 and p95 is not None and p95 <= limit_ms,
             "raw": samples}
 
 
@@ -161,10 +167,14 @@ def main():
     for kind in ("monthly", "aggregate"):
         result = report[kind]
         print(f'{kind}: {result["observed_rows"]} results, {result["difference_count"]} differences')
+    performance_failed = False
     if args.load:
         summary = report["query_load"]
         print(f'50 concurrent queries: P95 {summary["p95_ms"]} ms, {summary["failures"]}/{summary["samples"]} failures')
-    return int(any(report[kind]["difference_count"] for kind in ("monthly", "aggregate")))
+        performance_failed = not summary["passed"]
+        if performance_failed:
+            print("Query acceptance failed: expected no failed samples and P95 ≤ 2000 ms.", file=sys.stderr)
+    return int(performance_failed or any(report[kind]["difference_count"] for kind in ("monthly", "aggregate")))
 
 
 if __name__ == "__main__":

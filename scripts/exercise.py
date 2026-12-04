@@ -239,12 +239,16 @@ class Exercise:
         if seed:
             assert global_item["base_id"] == seed[0]["home_base_id"] != seed[0]["destination_base_id"]
             self.mark("AC-06", ranking_base=global_item["base_id"], assignment_destination=seed[0]["destination_base_id"])
-        response, _ = self.reviewer.post("calculations/monthly",
-            {"period_id": "2025-02", "scope_type": "ALL", "scope_id": "CO-SIM", "rule_set_version": "CABIN-1.1"})
         started = time.perf_counter()
+        response, submitted = self.reviewer.post("calculations/monthly",
+            {"period_id": "2025-02", "scope_type": "ALL", "scope_id": "CO-SIM", "rule_set_version": "CABIN-1.1"})
         full = self.wait(self.reviewer, response)
-        self.evidence["monthly_latency"] = {"duration_ms": round((time.perf_counter() - started) * 1000, 2),
-                                            "task": full["task_id"], "rows": 240}
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        total = self.reviewer.get("results", period_id="2025-02", version_id=full["version_id"], page_size=1)["total"]
+        self.evidence["monthly_latency"] = {"duration_ms": round(elapsed_ms, 2), "limit_ms": 10000,
+                                            "task": full["task_id"], "version_id": full["version_id"],
+                                            "traceId": submitted["traceId"], "rows": total,
+                                            "passed": elapsed_ms <= 10000 and total == 240}
         if load:
             self.bulk_import(first_payload)
 
@@ -256,7 +260,8 @@ class Exercise:
             writer.writerow({**sample, "source_no": f"LOAD-{self.tag}-{index}", "description": "模拟批量导入测试"})
         result, measure = self.assistant.request({"route": "imports/events", "mode": "COMMIT"}, "POST", output.getvalue().encode(), (200,))
         assert result["status"] == "COMMITTED" and result["new_rows"] == 10000
-        self.evidence["import_latency"] = {**measure, "rows": 10000, "batch": result["batch_id"]}
+        self.evidence["import_latency"] = {**measure, "rows": result["new_rows"], "batch": result["batch_id"],
+                                            "limit_ms": 60000, "passed": measure["ms"] <= 60000}
 
 
 def main():
@@ -272,6 +277,11 @@ def main():
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(exercise.evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Recorded {len(exercise.evidence)} evidence entries in {args.output}")
+    failed = [name for name in ("monthly_latency", "import_latency")
+              if name in exercise.evidence and not exercise.evidence[name]["passed"]]
+    if failed:
+        print(f"Performance acceptance failed: {', '.join(failed)}", file=sys.stderr)
+    return int(bool(failed))
 
 
 if __name__ == "__main__":
