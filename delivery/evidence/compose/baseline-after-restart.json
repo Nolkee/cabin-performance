@@ -1,0 +1,66 @@
+{
+  "monthly": {
+    "baseline": "monthly_expected.csv",
+    "key": [
+      "period_id",
+      "employee_id"
+    ],
+    "periods": [
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12"
+    ],
+    "initial_versions": {
+      "2025-01": "8b3d245f-0fd5-496c-acb5-f5ca54380b12",
+      "2025-02": "a13941a8-a9dd-4f75-892e-e51c6ab9dcb1",
+      "2025-03": "bc005e80-e7ed-458a-bc5b-54f79802a8d0",
+      "2025-04": "a1067da4-8201-4a47-ab32-9a3a899dc193",
+      "2025-05": "c1699bea-164e-436b-a7e3-384e84a9464e",
+      "2025-06": "662b4370-3f70-475a-9f9f-440b3c718e3b",
+      "2025-07": "603afba7-abdb-4233-af91-d2f40e4eebb4",
+      "2025-08": "50ff6eaf-56ec-45f2-8715-f6b45a71aa57",
+      "2025-09": "89c1cfdc-9751-4d91-8aaf-c07d20d8bbc5",
+      "2025-10": "f63302bb-00d9-4c5c-ba20-039f9112c837",
+      "2025-11": "3ec433f6-71fb-4850-8f27-80dc82cbf570",
+      "2025-12": "f4884b20-18b3-413f-867f-e7e3e7ae986b"
+    },
+    "expected_rows": 2880,
+    "observed_rows": 2880,
+    "field_comparisons": 40320,
+    "difference_count": 0,
+    "differences": [],
+    "id_note": "result_id is a runtime identifier. The reference result_id is excluded from field comparison."
+  },
+  "aggregate": {
+    "baseline": "aggregate_expected.csv",
+    "key": [
+      "cycle_id",
+      "employee_id"
+    ],
+    "periods": [
+      "2025-H1",
+      "2025-H2",
+      "2025-Y"
+    ],
+    "initial_versions": {
+      "2025-H1": "3baae66a-73cc-4187-b292-16680d62f4d8",
+      "2025-H2": "5cfdb00f-78fc-4131-a4d7-def76a5b471f",
+      "2025-Y": "d024bf41-551d-4382-9ddc-7d2c603fee6d"
+    },
+    "expected_rows": 720,
+    "observed_rows": 720,
+    "field_comparisons": 8640,
+    "difference_count": 0,
+    "differences": [],
+    "id_note": "result_id is a runtime identifier. The reference result_id is excluded from field comparison."
+  }
+}

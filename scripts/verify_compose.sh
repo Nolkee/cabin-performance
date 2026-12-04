@@ -8,6 +8,12 @@ if [ "$#" -ne 1 ]; then
 fi
 mkdir -p "$1"
 output=$(cd "$1" && pwd)
+for artifact in baseline-and-query.json workflow-and-load.json baseline-after-restart.json deployment.json; do
+  if [ -e "$output/$artifact" ]; then
+    printf 'Use a new evidence directory. Existing file: %s/%s\n' "$output" "$artifact" >&2
+    exit 2
+  fi
+done
 cd "$(dirname "$0")/.."
 
 export CABIN_DB_PASSWORD
@@ -19,7 +25,7 @@ CABIN_DEMO_PASSWORD=$(openssl rand -hex 16)
 export CABIN_BIND_PORT="${CABIN_BIND_PORT:-18080}"
 
 project="cabin-check-$(openssl rand -hex 6)"
-compose=(docker compose -p "$project")
+compose=(docker compose -f compose.yml -p "$project")
 url="http://127.0.0.1:$CABIN_BIND_PORT"
 
 docker info --format '{{.ServerVersion}}' >/dev/null

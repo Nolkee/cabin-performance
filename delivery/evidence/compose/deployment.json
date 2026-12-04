@@ -1,0 +1,20 @@
+{
+  "environment": {
+    "system": "Linux x86_64",
+    "docker": "28.0.4",
+    "compose": "2.38.2",
+    "mysql": "8.4.7"
+  },
+  "cold_start": {
+    "health": 200,
+    "readiness": 200,
+    "built_vue_asset_served": true
+  },
+  "restart": {
+    "health": 200,
+    "readiness": 200,
+    "same_initial_versions": true,
+    "monthly_rows": 2880,
+    "aggregate_rows": 720
+  }
+}

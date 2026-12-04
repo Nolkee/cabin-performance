@@ -45,7 +45,7 @@ python3 scripts/exercise.py --url http://127.0.0.1:8080 --output delivery/eviden
 bash scripts/verify_compose.sh /tmp/cabin-acceptance
 ```
 
-脚本用随机项目名和新数据库卷启动 Compose，验证首页与 Vue 构建产物、健康和就绪接口、全年基准、业务流程及性能。随后重启应用，核对同一数据库中的初始版本 ID。默认占用本机 18080 端口，可通过 `CABIN_BIND_PORT` 指定其他空闲端口。退出时删除本次脚本创建的容器和卷。GitHub Actions 运行同一脚本并保留 JSON 证据。
+请为每次运行指定一个新证据目录。脚本用随机项目名和新数据库卷启动 Compose，验证首页与 Vue 构建产物、健康和就绪接口、全年基准、业务流程及性能。随后重启应用，核对同一数据库中的初始版本 ID。默认占用本机 18080 端口，可通过 `CABIN_BIND_PORT` 指定其他空闲端口。退出时删除本次脚本创建的容器和卷。GitHub Actions 运行同一脚本并保留 JSON 证据。已通过的实测记录见 [容器验收](delivery/evidence/compose/README.md)。
 
 查询压测要求 50 并发下 P95 不超过 2 秒且无失败样本。240 人月度核算从提交请求前开始计时，要求 10 秒内完成。当前 CSV 导入为同步接口，10,000 行导入须在 60 秒内结束。任何一项未达标时脚本会保留测量结果并返回非零状态。
 

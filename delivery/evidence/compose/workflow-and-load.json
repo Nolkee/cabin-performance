@@ -1,0 +1,322 @@
+{
+  "AC-01": {
+    "unauthenticated": {
+      "status": 401,
+      "traceId": "a4711bfa-9ca2-4dec-bc6d-90d867fa2371",
+      "ms": 6.29
+    }
+  },
+  "AC-02": {
+    "team": {
+      "status": 403,
+      "traceId": "b4b4dbff-da19-45aa-9941-0aad52c720a2",
+      "ms": 6.14
+    },
+    "employee": {
+      "status": 403,
+      "traceId": "37cc3f72-f761-4b2d-9716-b6d158a8af38",
+      "ms": 6.73
+    },
+    "export": {
+      "status": 403,
+      "traceId": "90ee2c58-122d-4ef6-8ed5-0b3e484f294c",
+      "ms": 18.81
+    },
+    "statistics": {
+      "status": 403,
+      "traceId": "1bdfd989-7719-481b-bd02-4a2e1c39b6a0",
+      "ms": 4.98
+    }
+  },
+  "AC-03": {
+    "admin_cannot_modify_performance": {
+      "status": 403,
+      "traceId": "7312959b-bc87-4dca-96da-9f1bedaea012",
+      "ms": 8.59
+    },
+    "code": "FORBIDDEN"
+  },
+  "AC-04": {
+    "duplicate": {
+      "status": 409,
+      "traceId": "b98c93e4-20b9-488c-8dcb-49ef2315a5e9",
+      "ms": 12.07
+    },
+    "bad_org": {
+      "status": 422,
+      "traceId": "48b9e14c-668c-4b01-8745-71f86379d2cd",
+      "ms": 13.73
+    },
+    "stale_lock": {
+      "status": 409,
+      "traceId": "941d3429-7be8-43ee-9027-ff9f7c4b8bcb",
+      "ms": 14.33
+    }
+  },
+  "AC-07": {
+    "current_seed_totals": {
+      "employees": 240,
+      "organizations": 17,
+      "assignments": 48,
+      "attendance": 2880,
+      "events": 7209,
+      "rules": 12,
+      "periods": 12
+    },
+    "initial_event_count": 7209
+  },
+  "AC-08": {
+    "online_atomic_rejection": {
+      "status": 422,
+      "traceId": "1ed8e11d-c217-4006-8e52-620f54d51f57",
+      "ms": 37.83
+    },
+    "errors": [
+      {
+        "row_number": 3,
+        "code": "UNKNOWN_EMPLOYEE",
+        "message": "员工不存在 SIM-MISSING",
+        "field": "employee_id"
+      }
+    ],
+    "offline_fixture": "PersistenceTest.ac08HistoricalImportErrorsDoNotMutateDatabase"
+  },
+  "AC-09": {
+    "first": {
+      "status": 200,
+      "traceId": "5f52f1d8-5c53-42e2-bcd0-b2474e5fb9ff",
+      "ms": 18.7
+    },
+    "repeated": {
+      "status": 200,
+      "traceId": "0e4698ab-e5d9-4a99-8212-8829178b25cc",
+      "ms": 13.08
+    },
+    "different_file": {
+      "status": 200,
+      "traceId": "ddb01abb-f111-492f-a82e-652be6621cb2",
+      "ms": 24.78
+    },
+    "batch": "eaac0d4b-aa67-4a9e-9f6e-3db64f15cbd4"
+  },
+  "AC-10": {
+    "rejected_update": {
+      "status": 409,
+      "traceId": "5da8cf4a-f5d2-4ff0-b1cd-5f3e9ceb1761",
+      "ms": 9.46
+    },
+    "new_rule": {
+      "status": 201,
+      "traceId": "0a832638-55c7-4b66-be85-e8be3c16a951",
+      "ms": 12.55
+    },
+    "new_rule_version": "VERIFY-c84d11647a"
+  },
+  "AC-11": {
+    "self_review": {
+      "status": 403,
+      "traceId": "7f981f17-1490-43e5-b634-0054c8081ca0",
+      "ms": 6.15
+    },
+    "team_review": {
+      "status": 200,
+      "traceId": "20ffded1-f66b-4bdb-8e4f-3c0306179a28",
+      "ms": 10.43
+    }
+  },
+  "AC-26": {
+    "stale_candidate": {
+      "status": 409,
+      "traceId": "d1a80241-cc8f-4ac8-9cbf-59fbfd09b2fe",
+      "ms": 15.22
+    },
+    "code": "SOURCE_STALE",
+    "version": "a9e58964-e3db-4f1f-8631-e9cac777625b"
+  },
+  "AC-16": {
+    "task_id": "12f3326e-2699-443a-899b-31ac84adc805",
+    "original": {
+      "status": 202,
+      "traceId": "dd3af1dc-1766-454c-8265-e27060732da8",
+      "ms": 18.11
+    },
+    "retry": {
+      "status": 202,
+      "traceId": "dd3af1dc-1766-454c-8265-e27060732da8",
+      "ms": 7.24
+    },
+    "altered": {
+      "status": 409,
+      "traceId": "eb7cf859-c709-4eed-abd1-c10728b991dd",
+      "ms": 6.44
+    }
+  },
+  "AC-12": {
+    "event": "6af98aae-b528-42eb-a671-290d89886114",
+    "before": "-2.00",
+    "after": "0.00",
+    "delta": "2.00"
+  },
+  "AC-27": {
+    "version": "12f3326e-2699-443a-899b-31ac84adc805",
+    "simultaneous_approvals": [
+      {
+        "status": 200,
+        "traceId": "223328ab-eb70-4804-bd24-b51316b51c6e",
+        "ms": 38.32
+      },
+      {
+        "status": 409,
+        "traceId": "1079792e-0440-4053-bdf3-74b357660611",
+        "ms": 40.02
+      }
+    ]
+  },
+  "AC-28": {
+    "publication": "6d4402dc-3a4b-4432-b097-80e0694eb023",
+    "original": {
+      "status": 201,
+      "traceId": "380a1e31-8f64-42e8-b311-b9a9e4024f1f",
+      "ms": 22.71
+    },
+    "retry": {
+      "status": 201,
+      "traceId": "380a1e31-8f64-42e8-b311-b9a9e4024f1f",
+      "ms": 6.91
+    }
+  },
+  "AC-32": {
+    "archive_blocked": {
+      "status": 409,
+      "traceId": "c8dbb1a8-4840-40c4-8819-7561459ca531",
+      "ms": 10.72
+    },
+    "code": "OPEN_APPEALS"
+  },
+  "AC-31": {
+    "old_version": "12f3326e-2699-443a-899b-31ac84adc805",
+    "old_score": "101.00",
+    "old_business_version": 2,
+    "revised_version": "0a021767-4893-4481-8aba-9fa95b9011b3",
+    "revised_score": "98.00",
+    "revised_business_version": 3,
+    "appeal": {
+      "status": 201,
+      "traceId": "51346499-195c-4bde-a8ec-d802af1935d4",
+      "ms": 11.78
+    },
+    "approved_correction": {
+      "status": 200,
+      "traceId": "d6272ead-2d06-443c-b913-7febf029a341",
+      "ms": 10.25
+    },
+    "republished": {
+      "status": 201,
+      "traceId": "f155a1c7-7be8-4107-b177-294d07cc9df5",
+      "ms": 18.89
+    }
+  },
+  "AC-30": {
+    "decision": {
+      "status": 200,
+      "traceId": "6cfd62dd-b692-437d-923b-875e446ab613",
+      "ms": 7.93
+    },
+    "unchanged_version": "0a021767-4893-4481-8aba-9fa95b9011b3"
+  },
+  "AC-14": {
+    "invalid_attendance": {
+      "status": 422,
+      "traceId": "fdab4685-69fe-4a59-bd22-e4990726b014",
+      "ms": 5.8
+    },
+    "missing_case": "RulesTest.ac15ApprovedEventsPlusFullAttendance"
+  },
+  "AC-33": {
+    "version": "0a021767-4893-4481-8aba-9fa95b9011b3",
+    "rank": 7,
+    "complete_group": 8,
+    "export": {
+      "status": 202,
+      "traceId": "70894332-bf04-4990-9d35-630b4be17452",
+      "ms": 14.63
+    }
+  },
+  "AC-34": {
+    "downloaded": {
+      "status": 200,
+      "traceId": null,
+      "ms": 4.5
+    },
+    "unauthorized": {
+      "status": 403,
+      "traceId": "52b198b9-fe76-4e94-a114-f7b6d94a6d4f",
+      "ms": 4.32
+    },
+    "anonymous": {
+      "status": 401,
+      "traceId": "7d2d616d-48eb-4a33-882f-fef1eeac1edb",
+      "ms": 3.0
+    },
+    "formula_cases": "RulesTest.ac34SpreadsheetFormulaCharactersAreEscaped"
+  },
+  "AC-35": {
+    "correction": {
+      "status": 200,
+      "traceId": "d6272ead-2d06-443c-b913-7febf029a341",
+      "ms": 10.25
+    },
+    "records": [
+      {
+        "audit_id": "3e6bc1b2-633f-44ec-8392-53717bad08c0",
+        "actor_id": "U-TEAM_LEADER-01-01",
+        "role_code": "TEAM_LEADER",
+        "service": "event",
+        "object_type": "events",
+        "object_id": "6af98aae-b528-42eb-a671-290d89886114",
+        "action": "review",
+        "before_version": 4,
+        "after_version": 5,
+        "occurred_at": "2026-12-04T12:24:02.422650885+08:00",
+        "traceId": "d6272ead-2d06-443c-b913-7febf029a341",
+        "outcome": "SUCCESS"
+      },
+      {
+        "audit_id": "8540fc49-8701-4d45-a217-16120654e178",
+        "actor_id": "U-TEAM_LEADER-01-01",
+        "role_code": "TEAM_LEADER",
+        "service": "workflow",
+        "object_type": "appeals",
+        "object_id": "b47100ef-c098-4256-8b3b-aa0bc7c7f1bd",
+        "action": "CORRECTION_APPROVED",
+        "before_version": "CORRECTION_PENDING",
+        "after_version": "RECALC_PENDING",
+        "occurred_at": "2026-12-04T12:24:02.421825693+08:00",
+        "traceId": "d6272ead-2d06-443c-b913-7febf029a341",
+        "outcome": "SUCCESS"
+      }
+    ]
+  },
+  "AC-06": {
+    "ranking_base": "BASE-01",
+    "assignment_destination": "BASE-02"
+  },
+  "monthly_latency": {
+    "duration_ms": 385.0,
+    "limit_ms": 10000,
+    "task": "7cf2570b-aedb-401e-a67d-2c1424b12917",
+    "version_id": "7cf2570b-aedb-401e-a67d-2c1424b12917",
+    "traceId": "ffa2a656-9c14-4398-8ab9-d7a39f6b0632",
+    "rows": 240,
+    "passed": true
+  },
+  "import_latency": {
+    "status": 200,
+    "traceId": "8f38a9ea-16be-402e-a28c-4e789cf09db6",
+    "ms": 28845.52,
+    "rows": 10000,
+    "batch": "f45d54c3-5e91-4903-b9f8-86698d77d648",
+    "limit_ms": 60000,
+    "passed": true
+  }
+}
