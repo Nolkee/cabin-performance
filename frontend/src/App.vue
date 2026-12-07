@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import DataTable from './DataTable.vue'
-import { formFields, labels, roles, sections, writeRoles } from './workspace.js'
+import { categoryNames, formFields, labels, roles, sections, statusOptions, writeRoles } from './workspace.js'
 
 const token = ref(sessionStorage.getItem('cabin-session') || '')
 const user = ref(null)
@@ -19,10 +19,12 @@ const base = ref('')
 const team = ref('')
 const qualification = ref('')
 const status = ref('')
+const categoryFilter = ref('')
 const employeeFilter = ref('')
 const updatedVersion = ref('')
 const resultVersion = ref('')
 const selectedVersion = ref('')
+const availableVersions = ref([])
 const pageIndex = ref(1)
 const total = ref(0)
 const items = ref([])
@@ -58,6 +60,8 @@ const canExport = computed(() => ['employees','assignments','events','results'].
 const showScope = computed(() => ['dashboard','results','employees','attendance','events'].includes(sectionKey.value) && role.value !== 'EMPLOYEE')
 const showEmployee = computed(() => ['results','assignments','attendance','events','appeals'].includes(sectionKey.value) && role.value !== 'EMPLOYEE')
 const showStatus = computed(() => ['employees','assignments','events','publications','appeals'].includes(sectionKey.value))
+const showCategory = computed(() => sectionKey.value === 'events')
+const showVersionPicker = computed(() => sectionKey.value === 'results' && ['TEAM_ASSISTANT','TEAM_LEADER','DEPT_REVIEWER','AUDITOR'].includes(role.value))
 const teamOptions = computed(() => organizations.value.filter(item => item.org_type === 'TEAM' && (!base.value || item.parent_id === base.value)
   && (user.value?.scope_type !== 'TEAM' || item.org_id === user.value.scope_id)))
 const baseOptions = computed(() => {
@@ -65,7 +69,6 @@ const baseOptions = computed(() => {
   return organizations.value.filter(item => item.org_type === 'BASE' && (user.value?.scope_type !== 'TEAM' || item.org_id === actorTeam?.parent_id))
 })
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
-const categoryNames = { SAFETY:'安全', SERVICE:'服务', TRAINING:'培训', QUALITY:'质量', COLLABORATION:'协作', ATTENDANCE:'出勤', DISCIPLINE:'纪律', REWARD:'表彰', COMPLAINT:'投诉' }
 
 function forget() {
   user.value = null
@@ -103,6 +106,7 @@ function scopedQuery(paged = true) {
   if (showScope.value && qualification.value) query.set('qualification', qualification.value)
   if (showEmployee.value && employeeFilter.value.trim()) query.set('employee_id', employeeFilter.value.trim())
   if (showStatus.value && status.value) query.set('status', status.value)
+  if (showCategory.value && categoryFilter.value) query.set('category', categoryFilter.value)
   if (sectionKey.value === 'results' && resultVersion.value) query.set('version_id', resultVersion.value)
   return query
 }
@@ -121,9 +125,14 @@ async function load() {
       summary.value = response
       if (!cycle.value) loadTrend(serial)
     } else {
-      items.value = response.items.map(item => key === 'rules' ? { ...item, rule_key: item.rule_id + '@' + item.rule_version } : item)
+      items.value = response.items.map(item => {
+        if (key === 'rules') return { ...item, rule_key: item.rule_id + '@' + item.rule_version }
+        if (key === 'result-versions') return { ...item, period_label: item.period_id || item.cycle_id }
+        return item
+      })
       total.value = response.total
       selectedVersion.value = response.version_id || ''
+      if (key === 'results' && showVersionPicker.value) loadVersions(serial)
     }
   } catch (failure) {
     if (serial === loadSerial) {
@@ -153,6 +162,32 @@ async function loadTrend(serial) {
     }
   }))
   if (serial === loadSerial) trend.value = values
+}
+
+async function loadVersions(serial) {
+  try {
+    const param = (cycle.value ? 'cycle_id=' : 'period_id=') + encodeURIComponent(dateChoice.value) + '&page_size=100'
+    const response = await api('result-versions?' + param)
+    if (serial === loadSerial) availableVersions.value = response.items || []
+  } catch {
+    if (serial === loadSerial) availableVersions.value = []
+  }
+}
+
+function drillToEvents(category) {
+  sectionKey.value = 'events'
+  pageIndex.value = 1
+  status.value = 'APPROVED'
+  categoryFilter.value = category
+  employeeFilter.value = ''
+  feedback.value = ''
+  if (cycle.value) dateChoice.value = periods.value.at(-1)?.period_id || '2025-03'
+  load()
+}
+
+function drillToMonth(monthSuffix) {
+  const match = periods.value.find(p => p.period_id.endsWith('-' + monthSuffix))
+  if (match && match.period_id !== dateChoice.value) dateChoice.value = match.period_id
 }
 
 async function start() {
@@ -198,9 +233,11 @@ function changeSection(key) {
   items.value = []
   total.value = 0
   status.value = ''
+  categoryFilter.value = ''
   employeeFilter.value = ''
   resultVersion.value = ''
   selectedVersion.value = ''
+  availableVersions.value = []
   if (cycle.value && ['attendance','events','publications'].includes(key)) dateChoice.value = '2025-03'
   feedback.value = ''
   load()
@@ -371,10 +408,12 @@ function actions(item) {
     const extra = kind === 'events' ? { revision_id: item.revision_id } : {}
     if (assistant && editable) {
       add('编辑草稿', () => createOrEdit(item))
-      send({ label: '提交审核', name: 'submit' }, formFields.investigation, {}, extra)
+      send({ label: '提交审核', name: 'submit' }, formFields.note, {}, extra)
     }
     if (leader && state === 'SUBMITTED') review('审核', 'review', extra)
-    if (kind === 'assignments' && leader && state !== 'CANCELLED') send({ label: '取消派驻', name: 'cancel' }, formFields.investigation)
+    const canCancel = kind === 'assignments' && state !== 'CANCELLED' && (leader
+      || (r === 'TEAM_ASSISTANT' && state !== 'APPROVED' && item.created_by === user.value?.user_id))
+    if (canCancel) send({ label: '取消派驻', name: 'cancel' }, formFields.note)
     if (kind === 'events' && assistant && state === 'APPROVED') {
       add('发起事件更正', () => setForm('更正奖惩事件', [...formFields.events, ...formFields.correction], item, input => {
         const { reason, appeal_id, ...replacement } = input
@@ -395,9 +434,15 @@ function actions(item) {
     add('查看本版积分', () => {
       const period = item.period_id || item.cycle_id
       close()
-      changeSection('results')
+      sectionKey.value = 'results'
+      pageIndex.value = 1
+      status.value = ''
+      categoryFilter.value = ''
+      employeeFilter.value = ''
+      feedback.value = ''
       dateChoice.value = period
       resultVersion.value = item.version_id
+      load()
     })
     if (r === 'TEAM_LEADER' && ['CALCULATED','PRE_REVIEWED'].includes(state) && item.period_id) {
       send({ label: '队伍预审', path: 'reviews/' + item.version_id + '/pre-review' }, formFields.review, { decision: 'APPROVE' })
@@ -552,7 +597,9 @@ onMounted(async () => {
             <label>资格<select v-model="qualification"><option value="">全部资格</option><option v-for="value in ['MANAGER','CABIN','CREW','PROBATION','TRAINEE']" :key="value">{{ value }}</option></select></label>
           </template>
           <label v-if="showEmployee">员工编号<input v-model="employeeFilter" placeholder="SIM-E0001"></label>
-          <label v-if="showStatus">状态筛选<input v-model="status" placeholder="如 APPROVED"></label>
+          <label v-if="showCategory">事件类别<select v-model="categoryFilter"><option value="">全部类别</option><option v-for="(label, code) in categoryNames" :key="code" :value="code">{{ label }}</option></select></label>
+          <label v-if="showStatus">状态筛选<select v-model="status"><option value="">全部状态</option><option v-for="[code, label] in (statusOptions[sectionKey] || [])" :key="code" :value="code">{{ label }} ({{ code }})</option></select></label>
+          <label v-if="showVersionPicker && availableVersions.length">结果版本<select v-model="resultVersion"><option value="">最新正式版本</option><option v-for="v in availableVersions" :key="v.version_id" :value="v.version_id">v{{ v.result_version }} · {{ v.scope_id }} · {{ v.status }}</option></select></label>
           <button class="secondary filter-button">查询</button>
         </form>
 
@@ -569,27 +616,28 @@ onMounted(async () => {
             <article class="metric"><span>平均绩效</span><strong>{{ summary.average_score ?? '—' }} <small>分</small></strong></article>
             <article v-if="role !== 'EMPLOYEE'" class="metric"><span>待审核事件</span><strong>{{ summary.pending_events }} <small>条</small></strong></article>
             <article v-if="role !== 'EMPLOYEE'" class="metric"><span>待处理申诉</span><strong>{{ summary.pending_appeals }} <small>件</small></strong></article>
+            <article v-if="role !== 'EMPLOYEE'" class="metric"><span>当前派驻</span><strong>{{ summary.assigned_employee_count }} <small>人</small></strong></article>
           </div>
           <div class="insights">
             <section class="panel">
               <div class="panel-heading"><h2>等级分布</h2><p>{{ dateChoice }} · 正式结果</p></div>
-              <div class="grade-row" v-for="(count, grade) in summary.grade_counts" :key="grade">
+              <div class="grade-row clickable-row" v-for="(count, grade) in summary.grade_counts" :key="grade" @click="changeSection('results')" title="点击查看绩效明细">
                 <strong>{{ grade }}</strong><div class="bar-track"><div class="bar" :class="'grade-' + grade" :style="{width: (count / Math.max(summary.participant_count, 1) * 100) + '%'}"></div></div><span>{{ count }} 人</span>
               </div>
             </section>
             <section v-if="!cycle" class="panel">
               <div class="panel-heading"><h2>月度均分趋势</h2><p>各月最新正式版本</p></div>
-              <div class="trend"><div v-for="month in trend" :key="month.period" class="trend-column" :title="month.version">
+              <div class="trend"><div v-for="month in trend" :key="month.period" class="trend-column clickable-row" :title="'切换到 ' + month.period + ' 月 · ' + (month.version || '')" @click="drillToMonth(month.period)">
                 <span>{{ month.score ?? '—' }}</span><div><i :style="{height: trendHeight(month.score)}"></i></div><small>{{ month.period }} 月</small>
               </div></div>
             </section>
             <section v-if="role !== 'EMPLOYEE'" class="panel">
-              <div class="panel-heading"><h2>已计分事件</h2><p>当前绩效版本 · 派驻 {{ summary.assigned_employee_count }} 人</p></div>
-              <div v-for="(count, name) in summary.event_category_counts" :key="name" class="category-row"><span>{{ categoryNames[name] ?? name }}</span><strong>{{ count }}</strong></div>
+              <div class="panel-heading"><h2>已计分事件（仅已审核）</h2><p>当前绩效版本 · 点击类别下钻明细</p></div>
+              <div v-for="(count, name) in summary.event_category_counts" :key="name" class="category-row clickable-row" @click="drillToEvents(name)"><span>{{ categoryNames[name] ?? name }}</span><strong>{{ count }} 条</strong></div>
               <p v-if="!Object.keys(summary.event_category_counts).length" class="muted">当前版本无计分事件</p>
             </section>
           </div>
-          <div class="report-footer"><span>结果版本 {{ summary.version_id }}</span><button class="text-button" @click="changeSection('results')">查看绩效明细 →</button></div>
+          <div class="report-footer"><span>结果版本 {{ summary.version_id }} · 刷新于 {{ summary.refreshed_at }}</span><button class="text-button" @click="changeSection('results')">查看绩效明细 →</button></div>
         </template>
 
         <section v-else-if="section.columns" class="panel list-panel" :aria-busy="loading">

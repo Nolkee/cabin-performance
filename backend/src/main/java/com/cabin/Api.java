@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
+import org.springframework.web.util.UriUtils;
 
 @RestController
 class Api {
@@ -108,8 +109,11 @@ class Api {
             }
             case "export-tasks" -> {
                 var task = transfers.exportTask(actor, route.id());
-                if ("download".equals(route.action())) yield ResponseEntity.ok().header("Content-Disposition",
-                        "attachment; filename=\"" + str(task, "kind") + ".csv\"").contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                if ("download".equals(route.action())) yield ResponseEntity.ok()
+                        .header("X-Trace-Id", trace(request))
+                        .header("Content-Disposition",
+                                "attachment; filename=\"" + str(task, "kind") + ".csv\"")
+                        .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
                         .body(str(task, "csv"));
                 yield transfers.taskView(task);
             }
@@ -384,7 +388,16 @@ class Api {
         String path = request.getRequestURI().substring("/api/v1/".length());
         String[] segments = path.split("/");
         check(segments.length <= 3 && !segments[0].isBlank(), 404, "NOT_FOUND", "接口不存在");
-        return new Route(segments[0], segments.length > 1 ? segments[1] : "", segments.length > 2 ? segments[2] : "");
+        return new Route(decodeSegment(segments[0]), segments.length > 1 ? decodeSegment(segments[1]) : "",
+                segments.length > 2 ? decodeSegment(segments[2]) : "");
+    }
+
+    private static String decodeSegment(String segment) {
+        try {
+            return UriUtils.decode(segment, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            throw bad("INVALID_REQUEST", "路径编码无效");
+        }
     }
 
     private record Route(String kind, String id, String action) {}

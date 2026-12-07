@@ -2,6 +2,7 @@ package com.cabin;
 
 import static com.cabin.Fields.*;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -11,16 +12,20 @@ import org.springframework.stereotype.Service;
 
 @Service
 class Events {
+    static final Set<String> CATEGORIES = Set.of("SAFETY", "SERVICE", "FLIGHT_OPERATION", "FLIGHT_PERFORMANCE",
+            "ATTENDANCE", "COST", "CONDUCT", "TRAINING", "CONTRIBUTION");
     private static final List<String> DETAILS = List.of("employee_id", "rule_id", "rule_version", "source_type", "occurred_on",
             "issued_on", "received_on", "flight_no", "source_no", "description");
     private final Store store;
     private final Personnel personnel;
     private final Identity identity;
+    private final Clock clock;
 
-    Events(Store store, Personnel personnel, Identity identity) {
+    Events(Store store, Personnel personnel, Identity identity, Clock clock) {
         this.store = store;
         this.personnel = personnel;
         this.identity = identity;
+        this.clock = clock;
     }
 
     static String period(Map<String, ?> value) {
@@ -42,8 +47,10 @@ class Events {
         check(store.bucket("rules", str(input, "rule_id")).stream().noneMatch(rule ->
                 !from.isAfter(date(rule, "effective_to")) && !to.isBefore(date(rule, "effective_from"))),
                 409, "RULE_INTERVAL_OVERLAP", "规则版本有效期重叠");
+        String category = required(input, "category");
+        check(CATEGORIES.contains(category), 422, "INVALID_CATEGORY", "规则类别无效");
         var rule = row("rule_id", str(input, "rule_id"), "rule_version", str(input, "rule_version"),
-                "category", required(input, "category"), "rule_name", required(input, "rule_name"), "points", decimal(money(input, "points")),
+                "category", category, "rule_name", required(input, "rule_name"), "points", decimal(money(input, "points")),
                 "effective_from", from.toString(), "effective_to", to.toString());
         store.insert("rules", key, str(input, "rule_id"), rule);
         identity.audit(actor, "event", "rules", key, "CREATE", null, str(rule, "rule_version"), trace);
@@ -94,7 +101,8 @@ class Events {
         check(List.of("status", "points_snapshot", "reviewed_by").stream().noneMatch(input::containsKey),
                 422, "INVALID_FIELD", "在线事件的状态、分值及审核人由系统生成");
         var event = validate(input);
-        personnel.employee(actor, str(event, "employee_id"));
+        var employee = personnel.employee(actor, str(event, "employee_id"));
+        check("ACTIVE".equals(str(employee, "status")), 422, "EMPLOYEE_INACTIVE", "停用员工不能新建事件");
         String source = str(event, "source_no");
         check(store.find("event-sources", source).isEmpty(), 409, "DUPLICATE_SOURCE", "事件来源号已存在");
         String eventId = id();
@@ -147,13 +155,14 @@ class Events {
                 current.put("reviewed_by", actor.id());
                 var reviews = new java.util.ArrayList<>(Api.objects(current.get("reviews")));
                 reviews.add(row("reviewer_user_id", actor.id(), "submitter_user_id", current.get("submitted_by"),
-                        "decision", decision, "comment", str(input, "comment"), "traceId", trace));
+                        "decision", decision, "comment", str(input, "comment"),
+                        "reviewed_at", clock.instant().atZone(Cabin.ZONE).toOffsetDateTime().toString(), "traceId", trace));
                 current.put("reviews", reviews);
                 if ("APPROVE".equals(decision)) {
                     current.put("effective_revision_id", current.get("revision_id"));
                     current.put("pending_revision_id", null);
                     store.put("effective-events", id, period(current), effective(current));
-                    Workflow.approvedCorrection(store, identity, actor, current, trace);
+                    Workflow.approvedCorrection(store, identity, actor, current, trace, clock);
                 }
             } else {
                 throw new Problem(404, "NOT_FOUND", "事件操作不存在");

@@ -2,6 +2,7 @@ package com.cabin;
 
 import static com.cabin.Fields.*;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -24,11 +25,13 @@ class Performance {
     private final Store store;
     private final Personnel personnel;
     private final Identity identity;
+    private final Clock clock;
 
-    Performance(Store store, Personnel personnel, Identity identity) {
+    Performance(Store store, Personnel personnel, Identity identity, Clock clock) {
         this.store = store;
         this.personnel = personnel;
         this.identity = identity;
+        this.clock = clock;
     }
 
     Map<String, Object> scope(Identity.Actor actor, Map<String, Object> input) {
@@ -82,7 +85,7 @@ class Performance {
         var task = row("task_id", id(), "status", "PENDING", "kind", kind, "period", period,
                 "scope_type", scope.get("scope_type"), "scope_id", scope.get("scope_id"),
                 "actor_id", actor.id(), "role", actor.role(), "actor_scope", actor.scope(), "actor_scope_id", actor.scopeId(),
-                "employee", actor.employeeId(), "attempts", 0, "traceId", trace, "created_at", Instant.now().toString());
+                "employee", actor.employeeId(), "attempts", 0, "traceId", trace, "created_at", clock.instant().toString());
         if (kind.equals("monthly")) {
             check(RULE_SET.equals(required(input, "rule_set_version")), 422, "INVALID_RULE_SET", "不支持该规则集");
             var snapshot = source(period, scope);
@@ -189,7 +192,7 @@ class Performance {
         var members = scored.stream().map(value -> value.result().get("team_id")).distinct().sorted().toList();
         var metadata = row("version_id", taskId, "kind", task.get("kind"), "period_id", monthly ? period : null,
                 "cycle_id", monthly ? null : period, "scope_type", scopeType, "scope_id", scopeId, "status", "CALCULATED",
-                "created_by", task.get("actor_id"), "created_at", Instant.now().toString(), "result_version", nextVersion,
+                "created_by", task.get("actor_id"), "created_at", clock.instant().toString(), "result_version", nextVersion,
                 "version", 0, "required_teams", members, "pre_reviews", row(), "snapshot_id", task.get("snapshot_id"),
                 "source_hash", task.get("source_hash"), "monthly_version_ids", task.get("monthly_version_ids"));
         var rows = new LinkedHashMap<String, Map<String, Object>>();

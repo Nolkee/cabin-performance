@@ -102,6 +102,8 @@ textarea { resize: vertical; }
 .trend-column i { width: min(1.9rem,85%); background: #74ac97; border-radius: .28rem .28rem 0 0; display: block; }
 .trend-column small { font-size: .68rem; color: var(--muted); }
 .category-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .55rem 0; font-size: .85rem; border-bottom: 1px solid #edf2ef; }
+.clickable-row { cursor: pointer; border-radius: .35rem; transition: background .15s ease; }
+.clickable-row:hover { background: #f2f8f5; }
 .report-footer { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
 .list-panel { padding: 0; }
 .table-heading { padding: 1rem 1rem 0; }

@@ -116,6 +116,8 @@ class Transfers {
             case "events" -> {
                 check(List.of("status", "points_snapshot", "reviewed_by").stream().noneMatch(input::containsKey),
                         422, "INVALID_FIELD", "在线事件导入不接收审批状态及分值");
+                var employee = personnel.employee(actor, required(input, "employee_id"));
+                check("ACTIVE".equals(str(employee, "status")), 422, "EMPLOYEE_INACTIVE", "停用员工不能新建事件");
                 events.validate(input);
                 yield required(input, "source_no");
             }
@@ -146,8 +148,19 @@ class Transfers {
 
     private String errorField(String code) {
         return switch (code) {
-            case "UNKNOWN_EMPLOYEE" -> "employee_id";
+            case "UNKNOWN_EMPLOYEE", "EMPLOYEE_INACTIVE" -> "employee_id";
+            case "UNKNOWN_ORG", "INVALID_ORG" -> "team_id";
+            case "INVALID_QUALIFICATION" -> "qualification";
+            case "INVALID_STATUS" -> "status";
+            case "INVALID_BASE" -> "destination_base_id";
+            case "INVALID_INTERVAL" -> "start_at";
+            case "INVALID_ATTENDANCE" -> "duty_days";
+            case "DUPLICATE_ATTENDANCE_ID" -> "attendance_id";
             case "UNKNOWN_RULE", "RULE_NOT_EFFECTIVE" -> "rule_id";
+            case "INVALID_CATEGORY" -> "category";
+            case "INVALID_SOURCE_TYPE" -> "source_type";
+            case "INVALID_DATE" -> "occurred_on";
+            case "UNKNOWN_PERIOD" -> "received_on";
             case "MISSING_ISSUED_DATE" -> "issued_on";
             case "POINTS_MISMATCH" -> "points_snapshot";
             case "DUPLICATE_SOURCE" -> "source_no";

@@ -2,6 +2,7 @@ package com.cabin;
 
 import static com.cabin.Fields.*;
 
+import java.time.Clock;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -13,10 +14,12 @@ class Personnel {
     static final Set<String> QUALIFICATIONS = Set.of("MANAGER", "CABIN", "CREW", "PROBATION", "TRAINEE");
     private final Store store;
     private final Identity identity;
+    private final Clock clock;
 
-    Personnel(Store store, Identity identity) {
+    Personnel(Store store, Identity identity, Clock clock) {
         this.store = store;
         this.identity = identity;
+        this.clock = clock;
     }
 
     Map<String, Object> employee(String id) {
@@ -105,6 +108,7 @@ class Personnel {
 
     void validateAssignment(Map<String, Object> input) {
         var employee = employee(required(input, "employee_id"));
+        check("ACTIVE".equals(str(employee, "status")), 422, "EMPLOYEE_INACTIVE", "停用员工不能新建派驻");
         String home = required(input, "home_base_id");
         String destination = required(input, "destination_base_id");
         check(home.equals(str(employee, "base_id")) && !home.equals(destination)
@@ -163,6 +167,8 @@ class Personnel {
                         .filter(a -> "APPROVED".equals(str(a, "status"))).noneMatch(a -> overlaps(old, a)),
                         409, "ASSIGNMENT_CONFLICT", "生效派驻区间重叠");
                 old.put("status", decision.equals("APPROVE") ? "APPROVED" : "REJECTED");
+                old.put("reviewed_by", actor.id());
+                old.put("reviewed_at", clock.instant().atZone(Cabin.ZONE).toOffsetDateTime().toString());
             }
             case "cancel" -> {
                 allow(actor.role("TEAM_LEADER", "DEPT_REVIEWER") || (actor.role("TEAM_ASSISTANT") && actor.id().equals(str(old, "created_by")) && !state.equals("APPROVED")));
@@ -231,7 +237,7 @@ class Personnel {
             if ("APPROVE".equals(decision)) {
                 for (String field : List.of("duty_days", "absence_days", "flight_minutes", "flight_count")) current.put(field, replacement.get(field));
                 current.put("revision_id", revision);
-                Workflow.approvedCorrection(store, identity, actor, replacement, trace);
+                Workflow.approvedCorrection(store, identity, actor, replacement, trace, clock);
             }
             current.put("pending_revision_id", null);
             current.put("pending_input", null);
@@ -239,6 +245,7 @@ class Personnel {
             replacement.put("decision", decision);
             replacement.put("review_comment", str(input, "comment"));
             replacement.put("reviewed_by", actor.id());
+            replacement.put("reviewed_at", clock.instant().atZone(Cabin.ZONE).toOffsetDateTime().toString());
             store.put("attendance-revisions", revision, id, replacement);
         }
         current.put("version", version + 1);

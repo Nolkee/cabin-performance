@@ -44,10 +44,12 @@ class Workflow {
         if (finalReview) {
             allow(!actor.id().equals(str(version, "created_by")));
             check(!requiredTeams.isEmpty() && reviews.keySet().containsAll(requiredTeams), 409, "PRE_REVIEW_REQUIRED", "须完成全部所需队伍预审");
-            version.put("final_review", row("actor_id", actor.id(), "decision", decision, "comment", str(command, "comment")));
+            version.put("final_review", row("actor_id", actor.id(), "decision", decision, "comment", str(command, "comment"),
+                    "reviewed_at", clock.instant().atZone(Cabin.ZONE).toOffsetDateTime().toString()));
         } else {
             check(requiredTeams.contains(actor.scopeId()), 403, "FORBIDDEN", "结果未包含本队");
-            if (decision.equals("APPROVE")) reviews.put(actor.scopeId(), row("actor_id", actor.id(), "comment", str(command, "comment")));
+            if (decision.equals("APPROVE")) reviews.put(actor.scopeId(), row("actor_id", actor.id(), "comment", str(command, "comment"),
+                    "reviewed_at", clock.instant().atZone(Cabin.ZONE).toOffsetDateTime().toString()));
         }
         if (decision.equals("REJECT")) {
             reviews.clear();
@@ -111,7 +113,7 @@ class Workflow {
         }
         store.insert("publications", id, month, publication);
         version.put("status", "PUBLICIZED");
-        version.put("published_at", Instant.now().toString());
+        version.put("published_at", clock.instant().toString());
         increment(version);
         store.put("versions", versionId, month, version);
         identity.audit(actor, "workflow", "publications", id, "PUBLISH", null, versionId, trace);
@@ -204,14 +206,15 @@ class Workflow {
                 && period.equals(str(publication, "period_id")), 409, "INVALID_APPEAL_LINK", "更正须匹配已成立申诉的员工及考核月");
     }
 
-    static void approvedCorrection(Store store, Identity identity, Identity.Actor actor, Map<String, Object> revised, String trace) {
+    static void approvedCorrection(Store store, Identity identity, Identity.Actor actor, Map<String, Object> revised,
+                                   String trace, Clock clock) {
         String appealId = str(revised, "appeal_id");
         if (appealId.isEmpty()) return;
         var appeal = store.get("appeals", appealId);
         String previous = str(appeal, "status");
         check("CORRECTION_PENDING".equals(previous), 409, "INVALID_APPEAL_LINK", "该申诉已完成更正");
         appeal.put("status", "RECALC_PENDING");
-        appeal.put("correction_effective_at", Instant.now().toString());
+        appeal.put("correction_effective_at", clock.instant().toString());
         increment(appeal);
         store.put("appeals", appealId, str(appeal, "publication_id"), appeal);
         identity.audit(actor, "workflow", "appeals", appealId, "CORRECTION_APPROVED", previous, "RECALC_PENDING", trace);
